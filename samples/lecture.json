@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {"source_id": "hall", "label": "合成会场原声", "default_preset": 60},
+    {"source_id": "reading", "label": "合成阅读室原声", "default_preset": 35}
+  ],
+  "examples": [
+    {"example_id": "lecture", "publication": {"program_id": "community-lecture", "first_beat": 1, "last_beat": 5, "source_id": "hall", "default_preset": 60, "limit": 20, "desks": ["A", "B"]}},
+    {"example_id": "reading", "publication": {"program_id": "community-reading", "first_beat": 1, "last_beat": 2, "source_id": "reading", "limit": 15, "desks": ["A", "B"]}}
+  ],
+  "demonstration": [
+    ["/advance", {"beat": 1, "request_id": "bg1"}],
+    ["/speech/actions", {"desk": "A", "action": "deliver", "beat": 2, "request_id": "A2"}],
+    ["/advance", {"beat": 2, "request_id": "bg2"}],
+    ["/speech/actions", {"desk": "A", "action": "deliver", "beat": 3, "request_id": "A3"}],
+    ["/speech/actions", {"desk": "B", "action": "deliver", "beat": 3, "request_id": "B3"}],
+    ["/gain", {"beat": 4, "preset": 45, "request_id": "fader4"}],
+    ["/advance", {"beat": 3, "request_id": "bg3"}],
+    ["/speech/actions", {"desk": "A", "action": "end", "beat": 4, "request_id": "A-end"}],
+    ["/speech/actions", {"desk": "B", "action": "deliver", "beat": 4, "request_id": "B4"}],
+    ["/advance", {"beat": 4, "request_id": "bg4"}],
+    ["/speech/actions", {"desk": "B", "action": "end", "beat": 5, "request_id": "B-end"}],
+    ["/advance", {"beat": 5, "request_id": "bg5"}]
+  ]
+}
