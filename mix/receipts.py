@@ -45,6 +45,11 @@ def route_speech_action(connection, body, speech):
         if tuple(existing) != signature:
             raise ApiError(409, 'speech_request_conflict')
     request = {'show_id': show.show_id, 'request_id': request_id, 'desk': desk, 'beat': beat, 'action': action}
+    if action == 'deliver':
+        from quiet.speech_flow import guard_delivery
+        disposition, pending_payload = guard_delivery(connection, show, request, speech)
+        if disposition == 'pending':
+            return pending_payload
     try:
         return {'status': 'confirmed', **asdict(speech.submit(request))}
     except Unavailable:

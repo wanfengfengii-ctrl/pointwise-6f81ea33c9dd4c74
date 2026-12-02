@@ -1,9 +1,8 @@
 import argparse
 from contextlib import closing
-from dataclasses import asdict
 from http.server import ThreadingHTTPServer
 
-from background.fader import install_fader_schema, set_gain
+from background.fader import install_fader_schema
 from background.schedule import install_schedule_schema
 from background.sources import install_source_schema, seed_missing_sources
 from mix.output import install_output_schema
@@ -12,6 +11,8 @@ from mix.receipts import install_ingress_schema, lookup_receipt, route_speech_ac
 from program.bootstrap import install_example_schema, load_example_manifest, seed_missing_examples
 from program.revisions import install_revision_schema, publish
 from program.sessions import install_session_schema, open_show
+from quiet.config import UNSET, install_quiet_schema
+from quiet.gain_flow import handle_gain_request
 from relay import ApiError, Unavailable, connect, make_json_handler, post_json, write_transaction
 from review.books import install_book_schema
 from review.readback import read_seal
@@ -60,13 +61,16 @@ def make_service_handler(db_path, speech):
                 with write_transaction(connection):
                     return publish(connection, body).public()
             if route == '/open':
-                session = open_show(connection, body.get('revision_id'), request_id, speech.register_show)
+                session = open_show(connection, body.get('revision_id'), request_id,
+                                     speech.register_show,
+                                     quiet_pair=body.get('quiet_pair', UNSET))
                 return {'status': 'pending'} if session is None else session.public()
             if route == '/examples/seed':
                 return seed_missing_examples(connection, load_example_manifest(), speech.register_show,
                                              body.get('example_ids'))
             if route == '/gain':
-                return asdict(set_gain(connection, show_id, request_id, beat, body.get('preset')))
+                return handle_gain_request(connection, show_id, request_id, beat,
+                                          body.get('preset'), speech)
             if route == '/speech/actions':
                 return route_speech_action(connection, body, speech)
             if route == '/advance':
@@ -86,6 +90,7 @@ def serve_mix(db_path, speech_port, port=0):
         install_source_schema(connection)
         install_revision_schema(connection)
         install_session_schema(connection)
+        install_quiet_schema(connection)
         install_schedule_schema(connection)
         install_fader_schema(connection)
         install_output_schema(connection)

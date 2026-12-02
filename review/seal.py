@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 
 from program.sessions import get_open_session
-from relay import identifier, write_transaction
+from quiet.bookref import QuietReferenceMissing, select_quiet_reference
+from relay import ApiError, identifier, write_transaction
 from review.books import bind_book, commit_book, find_show_book, reserve_seal_request
 from review.completeness import collect_show_facts
 from review.provenance import build_book_rows
@@ -33,4 +34,10 @@ def seal(connection, show_id, request_id, speech):
         if facts.missing:
             return SealResult(None, facts.missing)
         rows = build_book_rows(session, facts)
-        return SealResult(commit_book(connection, session, request_id, rows))
+        quiet_reference = None
+        if session.quiet is not None:
+            try:
+                quiet_reference = select_quiet_reference(session.quiet, rows)
+            except QuietReferenceMissing:
+                raise ApiError(409, 'quiet_reference_missing')
+        return SealResult(commit_book(connection, session, request_id, rows, quiet_reference))

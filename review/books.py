@@ -48,9 +48,11 @@ def bind_book(connection, request_id, book_id):
     connection.execute('UPDATE seal_requests SET book_id = ? WHERE request_id = ?', (book_id, request_id))
 
 
-def commit_book(connection, session, request_id, rows):
+def commit_book(connection, session, request_id, rows, quiet_reference=None):
     content = {'show_id': session.show_id, 'revision': session.revision.public(),
                'seal_request_id': request_id, 'beats': [asdict(row) for row in rows]}
+    if quiet_reference is not None:
+        content['quiet_reference'] = quiet_reference
     serialized = json.dumps(content, ensure_ascii=True, sort_keys=True)
     cursor = connection.execute('INSERT INTO books (show_id, snapshot) VALUES (?, ?)',
                                 (session.show_id, serialized))
